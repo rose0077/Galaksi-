@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kitaplığım</title>
+
+<style>body {  background-color: #090d2b;  background-image:    radial-gradient(2px 2px at 20px 30px, white, transparent),    radial-gradient(2px 2px at 90px 80px, #d8c5ff, transparent),    radial-gradient(1px 1px at 140px 40px, white, transparent),    radial-gradient(2px 2px at 60px 150px, #b8a5ff, transparent),    radial-gradient(ellipse at 50% 100%, #38245e, transparent),    linear-gradient(135deg, #090d2b, #171638);  background-size:    180px 180px,    180px 180px,    180px 180px,    180px 180px,    auto,    auto;  background-attachment: fixed;  color: #f1eaff;}h2 {  color: #e3d5ff;}
+  
+}
+
+h1 {
+  text-align: center;
+  font-size: 35px;
+}
+kutu, .kitap {
+  background: #f8f5eb;
+  padding: 18px;
+  border-radius: 15px;
+  margin-bottom: 15px;
+}
+
+input {
+  box-sizing: border-box;
+  padding: 12px;
+  margin: 6px 0;
+  width: 100%;
+  border: 1px solid #9ba891;
+  border-radius: 8px;
+}
+
+button {
+  background: #526b54;
+  color: white;
+  border: none;
+  padding: 10px 15px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+kitap {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+}
+
+.kitap img {
+  width: 75px;
+  height: 105px;
+  object-fit: cover;
+  border-radius: 7px;
+}
+
+.kitap h3 {
+  margin: 0 0 7px;
+  font-size: 19px;
+}
+
+.kitap small {
+  color: #777;
+}
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>🌿 Kitaplığım 📚</h1>
+
+<div class="kutu">
+  <h2>Yeni Kitap Ekle</h2>
+
+  <input id="kitap" placeholder="Kitap ismi">
+  <input id="yazar" placeholder="Yazar">
+  <input id="resim" placeholder="Kapak görseli linki">
+
+  <button onclick="ekle()">Kitap ekle</button>
+</div>
+kapak.src<h2>📖 Okunmayan Kitaplar</h2>
+<ul id="okunmayan"></ul>
+
+<h2>🌙 Okunan Kitaplar</h2>
+<ul id="okunan"></ul>
+
+<script>
+
+let kitaplar = JSON.parse(
+  localStorage.getItem("kitaplar")
+) || [];
+
+function kaydet() {
+  localStorage.setItem(
+    "kitaplar",
+    JSON.stringify(kitaplar)
+  );
+}
+
+function goster() {
+
+  document.getElementById("okunmayan").innerHTML = "";
+  document.getElementById("okunan").innerHTML = "";
+
+  kitaplar.forEach((kitap, index) => {
+
+    let yeni = document.createElement("li");
+    yeni.className = "kitap";
+
+    let kapak = document.createElement("img");
+
+    if (kitap.resim) {
+   } else {
+      kapak.alt = "Kapak yok";
+    }let bilgiler = document.createElement("div");    let ad = document.createElement("h3");    ad.textContent = kitap.ad;    let yazar = document.createElement("small");    yazar.textContent = kitap.yazar;    bilgiler.appendChild(ad);    bilgiler.appendChild(yazar);    yeni.appendChild(kapak);    yeni.appendChild(bilgiler);    if (!kitap.okundu) {      let buton = document.createElement("button");      buton.textContent = "Okudum";      buton.onclick = function() {        kitaplar[index].okundu = true;        kaydet();        goster();      };      bilgiler.appendChild(document.createElement("br"));      bilgiler.appendChild(buton);      document.getElementById("okunmayan").appendChild(yeni);    } else {      let durum = document.createElement("p");      durum.textContent = "✓ Okundu";      durum.style.color = "#526b54";      bilgiler.appendChild(durum);      document.getElementById("okunan").appendChild(yeni);    }  });}function ekle() {  let ad = document.getElementById("kitap").value;  let yazar = document.getElementById("yazar").value;  let resim = document.getElementById("resim").value;  if (ad.trim() === "" || yazar.trim() === "") {    alert("Kitap ismini ve yazarı yazmalısın!");    return;  }  kitaplar.push({    ad: ad,    yazar: yazar,    resim: resim,    okundu: false  });  kaydet();  goster();  document.getElementById("kitap").value = "";  document.getElementById("yazar").value = "";  document.getElementById("resim").value = "";}goster();</script></body></html>
