@@ -41,7 +41,7 @@ h2 {
 
 .yeni-baslik { color: #526b54; }
 
-.kutu, .kitap, .istatistik, .sonuc {
+.kutu, .kitap, .istatistik {
   background: #f8f5eb;
   color: #292344;
   padding: 18px;
@@ -49,39 +49,46 @@ h2 {
   margin-bottom: 15px;
 }
 
-input {
+input, textarea, select {
   width: 100%;
-  padding: 12px;
-  margin: 7px 0;
+  padding: 10px;
+  margin: 6px 0;
   border: 1px solid #b8a5d8;
   border-radius: 8px;
-  font-size: 15px;
+  font-size: 14px;
+  background: white;
+  color: #292344;
+}
+
+textarea {
+  min-height: 75px;
+  resize: vertical;
+  font-family: inherit;
 }
 
 button {
   background: #25264f;
   color: white;
   border: none;
-  padding: 11px 16px;
+  padding: 10px 14px;
   border-radius: 8px;
   font-weight: bold;
-  font-size: 14px;
+  font-size: 13px;
   cursor: pointer;
-  margin-top: 8px;
+  margin: 5px 3px 3px 0;
 }
 
-button:disabled {
-  opacity: 0.6;
-  cursor: wait;
+.sil-buton {
+  background: #984b58;
 }
 
 .kitap {
   display: flex;
-  gap: 15px;
-  align-items: center;
+  gap: 12px;
+  align-items: flex-start;
 }
 
-.kitap img, .sonuc img {
+.kitap img {
   width: 75px;
   height: 105px;
   object-fit: cover;
@@ -89,13 +96,18 @@ button:disabled {
   flex-shrink: 0;
 }
 
-.kitap h3, .sonuc h3 {
-  margin: 0 0 7px;
-  font-size: 18px;
+.kitap-icerik {
+  min-width: 0;
+  flex: 1;
+}
+
+.kitap h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
   overflow-wrap: anywhere;
 }
 
-.kitap small, .sonuc small { color: #777; }
+.kitap small { color: #777; }
 
 ul {
   padding: 0;
@@ -124,6 +136,7 @@ ul {
 .durum {
   color: #526b54;
   font-weight: bold;
+  margin: 7px 0;
 }
 
 .istatistik { padding: 14px 18px; }
@@ -159,20 +172,57 @@ ul {
   transition: width 0.3s;
 }
 
-.sonuc {
-  display: flex;
-  gap: 13px;
-  align-items: center;
+.filtre {
+  background: #f8f5eb;
+  color: #292344;
+  padding: 12px;
+  border-radius: 12px;
+  margin-bottom: 12px;
 }
 
-.sonuc-bilgi {
-  min-width: 0;
-  flex: 1;
+.filtre h2 { color: #526b54; }
+
+.favori {
+  background: #77609e;
 }
 
-#aramaDurumu {
-  color: #e3d5ff;
-  font-size: 14px;
+.detaylar {
+  margin-top: 9px;
+  border-top: 1px solid #ded9e8;
+  padding-top: 7px;
+}
+
+.detaylar summary {
+  color: #526b54;
+  font-size: 12px;
+  font-weight: bold;
+  cursor: pointer;
+  padding: 5px 0;
+}
+
+.detaylar input,
+.detaylar select {
+  padding: 7px;
+  font-size: 12px;
+  margin: 3px 0;
+}
+
+.detaylar label {
+  display: block;
+  color: #526b54;
+  font-size: 12px;
+  margin-top: 7px;
+}
+
+.detaylar textarea {
+  font-size: 12px;
+  min-height: 65px;
+}
+
+.bos {
+  color: #ddd2f3;
+  font-style: italic;
+  padding: 5px;
 }
 </style>
 </head>
@@ -199,16 +249,6 @@ ul {
   <p id="yuzde" class="yesil">Henüz kitap eklenmedi ✨</p>
 </div>
 
-<!-- İNTERNETTEN KİTAP ARAMA -->
-<div class="kutu">
-  <h2>🔎 İnternetten Kitap Bul</h2>
-  <input id="arama" placeholder="Kitap adını yaz...">
-  <button type="button" id="aramaButonu" onclick="kitapAra(); return false;">🌐 Kitap Ara</button>
-  <p id="aramaDurumu"></p>
-  <div id="sonuclar"></div>
-</div>
-
-<!-- ELLE KİTAP EKLEME -->
 <div class="kutu">
   <h2 class="yeni-baslik">✨ Yeni Kitap Ekle</h2>
 
@@ -226,6 +266,21 @@ ul {
 
   <button onclick="ekle()">📚 Kitap ekle</button>
 </div>
+
+<div class="filtre">
+  <h2>🔎 Kitaplığımda Ara</h2>
+  <input id="kitapAra" placeholder="Kitap veya yazar ara..." oninput="goster()">
+
+  <select id="sirala" onchange="goster()">
+    <option value="eklenme">Eklenme sırası</option>
+    <option value="ad">Kitap adına göre</option>
+    <option value="favori">Favoriler önce</option>
+    <option value="puan">En yüksek puan</option>
+  </select>
+</div>
+
+<h2>⭐ Favorilerim</h2>
+<ul id="favoriler"></ul>
 
 <h2>📖 Okunmayan Kitaplar</h2>
 <ul id="okunmayan"></ul>
@@ -246,6 +301,16 @@ let secilenResim = "";
 
 const dosya = document.getElementById("dosya");
 const onizleme = document.getElementById("onizleme");
+
+function kaydet() {
+  try {
+    localStorage.setItem("kitaplar", JSON.stringify(kitaplar));
+    return true;
+  } catch(e) {
+    alert("Kayıt alanı dolmuş olabilir. Değişiklik kaydedilemedi.");
+    return false;
+  }
+}
 
 function istatistikGoster() {
   const toplam = kitaplar.length;
@@ -310,129 +375,6 @@ document.getElementById("yapistir").addEventListener("paste", function(e) {
   }
 });
 
-function kaydet() {
-  localStorage.setItem("kitaplar", JSON.stringify(kitaplar));
-}
-
-// GOOGLE BOOKS İLE KİTAP ARAMA
-async function kitapAra() {
-  const aranan = document.getElementById("arama").value.trim();
-  const durum = document.getElementById("aramaDurumu");
-  const sonuclar = document.getElementById("sonuclar");
-  const buton = document.getElementById("aramaButonu");
-
-  if (!aranan) {
-    durum.textContent = "Önce bir kitap adı yazmalısın.";
-    return;
-  }
-
-  sonuclar.innerHTML = "";
-  durum.textContent = "Kitaplar aranıyor... 🌌";
-  buton.disabled = true;
-
-  try {
-    const adres =
-      "https://www.googleapis.com/books/v1/volumes?q=" +
-      encodeURIComponent(aranan) +
-      "&maxResults=10&printType=books";
-
-    const cevap = await fetch(adres);
-
-    if (!cevap.ok) {
-  throw new Error("HTTP " + cevap.status + " - " + cevap.statusText);
-    }
-
-    const veri = await cevap.json();
-
-    if (!veri.items || veri.items.length === 0) {
-      durum.textContent = "Bu isimde kitap bulunamadı. Başka bir ad deneyebilirsin.";
-      return;
-    }
-
-    durum.textContent = veri.items.length + " kitap bulundu. ✨";
-
-    veri.items.forEach(item => {
-      const bilgi = item.volumeInfo || {};
-      const ad = bilgi.title || "İsimsiz kitap";
-      const yazarlar = bilgi.authors || ["Yazar belirtilmemiş"];
-      const yazar = yazarlar.join(", ");
-      const kapak = bilgi.imageLinks
-        ? (bilgi.imageLinks.thumbnail || bilgi.imageLinks.smallThumbnail || "")
-        : "";
-
-      const sonuc = document.createElement("div");
-      sonuc.className = "sonuc";
-
-      const resim = document.createElement("img");
-      resim.alt = "Kitap kapağı";
-      resim.src = kapak ? kapak.replace("http:", "https:") : "";
-      resim.style.display = kapak ? "block" : "none";
-
-      const bilgiler = document.createElement("div");
-      bilgiler.className = "sonuc-bilgi";
-
-      const baslik = document.createElement("h3");
-      baslik.textContent = ad;
-
-      const yazarMetni = document.createElement("small");
-      yazarMetni.textContent = yazar;
-
-      const ekleButonu = document.createElement("button");
-      ekleButonu.textContent = "➕ Kitaplığıma Ekle";
-
-      ekleButonu.onclick = function() {
-        kitapEkle(ad, yazar, kapak);
-        ekleButonu.textContent = "✓ Eklendi";
-        ekleButonu.disabled = true;
-      };
-
-      bilgiler.appendChild(baslik);
-      bilgiler.appendChild(yazarMetni);
-      bilgiler.appendChild(document.createElement("br"));
-      bilgiler.appendChild(ekleButonu);
-
-      sonuc.appendChild(resim);
-      sonuc.appendChild(bilgiler);
-      sonuclar.appendChild(sonuc);
-    });
-
-  } catch(e) {
-  durum.textContent = "Teknik hata: " + e.message;
-  }
-  finally {
-    buton.disabled = false;
-  }
-}
-
-// ENTER TUŞUYLA ARAMA
-document.getElementById("arama").addEventListener("keydown", function(e) {
-  if (e.key === "Enter") kitapAra();
-});
-
-// KİTABI LİSTEYE EKLE
-function kitapEkle(ad, yazar, resim) {
-  const yeniKitap = {
-    ad: ad,
-    yazar: yazar,
-    resim: resim || "",
-    okundu: false
-  };
-
-  kitaplar.push(yeniKitap);
-
-  try {
-    kaydet();
-  } catch(e) {
-    kitaplar.pop();
-    alert("Kayıt alanı dolmuş olabilir. Kitap eklenemedi.");
-    return false;
-  }
-
-  goster();
-  return true;
-}
-
-// ELLE KİTAP EKLE
 function ekle() {
   const ad = document.getElementById("kitap").value.trim();
   const yazar = document.getElementById("yazar").value.trim();
@@ -442,7 +384,22 @@ function ekle() {
     return;
   }
 
-  if (!kitapEkle(ad, yazar, secilenResim)) return;
+  kitaplar.push({
+    ad: ad,
+    yazar: yazar,
+    resim: secilenResim,
+    okundu: false,
+    favori: false,
+    sayfa: 0,
+    toplamSayfa: 0,
+    not: "",
+    puan: 0
+  });
+
+  if (!kaydet()) {
+    kitaplar.pop();
+    return;
+  }
 
   document.getElementById("kitap").value = "";
   document.getElementById("yazar").value = "";
@@ -451,66 +408,295 @@ function ekle() {
   secilenResim = "";
   onizleme.src = "";
   onizleme.style.display = "none";
+
+  goster();
+}
+
+function alanGuncelle(index, alan, deger) {
+  const eskiDeger = kitaplar[index][alan];
+  kitaplar[index][alan] = deger;
+
+  if (!kaydet()) {
+    kitaplar[index][alan] = eskiDeger;
+  }
+}
+
+function favoriDegistir(index) {
+  const eskiDeger = kitaplar[index].favori;
+  kitaplar[index].favori = !eskiDeger;
+
+  if (!kaydet()) {
+    kitaplar[index].favori = eskiDeger;
+  }
+
+  goster();
+}
+
+function okunduYap(index) {
+  const eski = kitaplar[index].okundu;
+  const eskiTarih = kitaplar[index].okunmaTarihi;
+
+  kitaplar[index].okundu = true;
+  kitaplar[index].okunmaTarihi = new Date().toISOString();
+
+  if (!kaydet()) {
+    kitaplar[index].okundu = eski;
+    kitaplar[index].okunmaTarihi = eskiTarih;
+  }
+
+  goster();
+}
+
+// YENİ: Kitap silme ve onaylama
+function kitapSil(index) {
+  const kitap = kitaplar[index];
+
+  if (!kitap) return;
+
+  const onay = confirm(
+    '"' + kitap.ad + '" kitabını silmek istediğine emin misin?'
+  );
+
+  if (!onay) return;
+
+  const silinenKitap = kitaplar.splice(index, 1)[0];
+
+  if (!kaydet()) {
+    kitaplar.splice(index, 0, silinenKitap);
+    return;
+  }
+
+  goster();
+}
+
+function kitapKart(index) {
+  const kitap = kitaplar[index];
+
+  const li = document.createElement("li");
+  li.className = "kitap";
+
+  if (kitap.resim) {
+    const img = document.createElement("img");
+    img.src = kitap.resim;
+    img.alt = "Kitap kapağı";
+    li.appendChild(img);
+  }
+
+  const icerik = document.createElement("div");
+  icerik.className = "kitap-icerik";
+
+  const baslik = document.createElement("h3");
+  baslik.textContent = kitap.ad;
+
+  const yazar = document.createElement("small");
+  yazar.textContent = kitap.yazar;
+
+  const favori = document.createElement("button");
+  favori.className = "favori";
+  favori.textContent = kitap.favori ? "⭐ Favorilerimde" : "☆ Favoriye ekle";
+  favori.onclick = () => favoriDegistir(index);
+
+  icerik.appendChild(baslik);
+  icerik.appendChild(yazar);
+  icerik.appendChild(document.createElement("br"));
+  icerik.appendChild(favori);
+
+  if (!kitap.okundu) {
+    const buton = document.createElement("button");
+    buton.textContent = "✓ Okudum";
+    buton.onclick = () => okunduYap(index);
+    icerik.appendChild(buton);
+  } else {
+    const durum = document.createElement("p");
+    durum.className = "durum";
+    durum.textContent = "✓ Okundu";
+    icerik.appendChild(durum);
+  }
+
+  const detay = document.createElement("details");
+  detay.className = "detaylar";
+
+  const ozet = document.createElement("summary");
+  ozet.textContent = "📚 Kitap ayrıntıları";
+  detay.appendChild(ozet);
+
+  if (!kitap.okundu) {
+    const sayfaLabel = document.createElement("label");
+    sayfaLabel.textContent = "📖 Kaldığım sayfa";
+
+    const sayfa = document.createElement("input");
+    sayfa.type = "number";
+    sayfa.min = "0";
+    sayfa.placeholder = "Örn. 45";
+    sayfa.value = kitap.sayfa || 0;
+
+    sayfa.addEventListener("change", function() {
+      const yeni = Math.max(0, Number(this.value) || 0);
+
+      if (kitap.toplamSayfa && yeni > kitap.toplamSayfa) {
+        alert("Kaldığın sayfa toplam sayfadan fazla olamaz.");
+        this.value = kitap.sayfa || 0;
+        return;
+      }
+
+      alanGuncelle(index, "sayfa", yeni);
+    });
+
+    detay.appendChild(sayfaLabel);
+    detay.appendChild(sayfa);
+  }
+
+  const toplamLabel = document.createElement("label");
+  toplamLabel.textContent = "📚 Toplam sayfa";
+
+  const toplam = document.createElement("input");
+  toplam.type = "number";
+  toplam.min = "0";
+  toplam.placeholder = "Örn. 250";
+  toplam.value = kitap.toplamSayfa || "";
+
+  toplam.addEventListener("change", function() {
+    const yeni = Math.max(0, Number(this.value) || 0);
+
+    if (yeni && yeni < (kitap.sayfa || 0) && !kitap.okundu) {
+      alert("Toplam sayfa, kaldığın sayfadan az olamaz.");
+      this.value = kitap.toplamSayfa || "";
+      return;
+    }
+
+    alanGuncelle(index, "toplamSayfa", yeni);
+  });
+
+  const puanLabel = document.createElement("label");
+  puanLabel.textContent = "⭐ Puanım";
+
+  const puan = document.createElement("select");
+
+  [
+    ["0", "Puan verilmedi"],
+    ["1", "⭐ 1/5"],
+    ["2", "⭐⭐ 2/5"],
+    ["3", "⭐⭐⭐ 3/5"],
+    ["4", "⭐⭐⭐⭐ 4/5"],
+    ["5", "⭐⭐⭐⭐⭐ 5/5"]
+  ].forEach(([deger, metin]) => {
+    const secenek = document.createElement("option");
+    secenek.value = deger;
+    secenek.textContent = metin;
+    puan.appendChild(secenek);
+  });
+
+  puan.value = String(kitap.puan || 0);
+
+  puan.addEventListener("change", function() {
+    alanGuncelle(index, "puan", Number(this.value));
+  });
+
+  const notDetay = document.createElement("details");
+  const notOzet = document.createElement("summary");
+  notOzet.textContent = "📝 Notlarımı aç";
+
+  const not = document.createElement("textarea");
+  not.placeholder = "Kitap hakkındaki düşüncelerini yaz...";
+  not.value = kitap.not || "";
+
+  not.addEventListener("change", function() {
+    alanGuncelle(index, "not", this.value);
+  });
+
+  notDetay.appendChild(notOzet);
+  notDetay.appendChild(not);
+
+  detay.appendChild(toplamLabel);
+  detay.appendChild(toplam);
+  detay.appendChild(puanLabel);
+  detay.appendChild(puan);
+  detay.appendChild(notDetay);
+
+  icerik.appendChild(detay);
+
+  // YENİ: Silme butonu
+  const sil = document.createElement("button");
+  sil.className = "sil-buton";
+  sil.textContent = "🗑️ Kitabı Sil";
+  sil.onclick = () => kitapSil(index);
+  icerik.appendChild(sil);
+
+  li.appendChild(icerik);
+
+  return li;
 }
 
 function goster() {
   const okunmayan = document.getElementById("okunmayan");
   const okunan = document.getElementById("okunan");
+  const favoriler = document.getElementById("favoriler");
 
   okunmayan.innerHTML = "";
   okunan.innerHTML = "";
+  favoriler.innerHTML = "";
 
-  kitaplar.forEach((kitap, index) => {
-    const yeni = document.createElement("li");
-    yeni.className = "kitap";
+  const arama = document.getElementById("kitapAra").value
+    .trim().toLocaleLowerCase("tr");
 
-    const kapak = document.createElement("img");
+  const siralama = document.getElementById("sirala").value;
 
-    if (kitap.resim) {
-      kapak.src = kitap.resim;
-      kapak.alt = "Kitap kapağı";
-    } else {
-      kapak.alt = "Kapak yok";
-      kapak.style.display = "none";
+  let liste = kitaplar.map((kitap, index) => ({
+    kitap: kitap,
+    index: index
+  }));
+
+  liste = liste.filter(item => {
+    const metin = (item.kitap.ad + " " + item.kitap.yazar)
+      .toLocaleLowerCase("tr");
+
+    return metin.includes(arama);
+  });
+
+  if (siralama === "ad") {
+    liste.sort((a,b) =>
+      a.kitap.ad.localeCompare(b.kitap.ad, "tr")
+    );
+  }
+
+  if (siralama === "favori") {
+    liste.sort((a,b) =>
+      Number(b.kitap.favori) - Number(a.kitap.favori)
+    );
+  }
+
+  if (siralama === "puan") {
+    liste.sort((a,b) =>
+      (b.kitap.puan || 0) - (a.kitap.puan || 0)
+    );
+  }
+
+  liste.forEach(item => {
+    const kitap = item.kitap;
+    const index = item.index;
+
+    if (kitap.favori) {
+      favoriler.appendChild(kitapKart(index));
     }
 
-    const bilgiler = document.createElement("div");
-
-    const ad = document.createElement("h3");
-    ad.textContent = kitap.ad;
-
-    const yazar = document.createElement("small");
-    yazar.textContent = kitap.yazar;
-
-    bilgiler.appendChild(ad);
-    bilgiler.appendChild(yazar);
-
-    yeni.appendChild(kapak);
-    yeni.appendChild(bilgiler);
-
-    if (!kitap.okundu) {
-      const buton = document.createElement("button");
-      buton.textContent = "Okudum";
-
-      buton.onclick = function() {
-        kitaplar[index].okundu = true;
-        kaydet();
-        goster();
-      };
-
-      bilgiler.appendChild(document.createElement("br"));
-      bilgiler.appendChild(buton);
-      okunmayan.appendChild(yeni);
-
+    if (kitap.okundu) {
+      okunan.appendChild(kitapKart(index));
     } else {
-      const durum = document.createElement("p");
-      durum.textContent = "✓ Okundu";
-      durum.className = "durum";
-
-      bilgiler.appendChild(durum);
-      okunan.appendChild(yeni);
+      okunmayan.appendChild(kitapKart(index));
     }
   });
+
+  if (!favoriler.children.length) {
+    favoriler.innerHTML = '<li class="bos">Henüz favori kitabın yok. ⭐</li>';
+  }
+
+  if (!okunmayan.children.length) {
+    okunmayan.innerHTML = '<li class="bos">Burada kitap yok.</li>';
+  }
+
+  if (!okunan.children.length) {
+    okunan.innerHTML = '<li class="bos">Henüz kitap okunmadı.</li>';
+  }
 
   istatistikGoster();
 }
