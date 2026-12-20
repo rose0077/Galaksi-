@@ -123,16 +123,6 @@ ul {
   border-radius: 8px;
 }
 
-#yapistir {
-  padding: 20px;
-  border: 2px dashed #b8a5d8;
-  border-radius: 10px;
-  text-align: center;
-  color: #526b54;
-  margin-top: 10px;
-  background: #fffdf6;
-}
-
 .durum {
   color: #526b54;
   font-weight: bold;
@@ -258,10 +248,6 @@ ul {
   <p>📷 Kitap kapağını seç:</p>
   <input type="file" id="dosya" accept="image/*">
 
-  <div id="yapistir" tabindex="0">
-    📋 Resmi buraya yapıştır
-  </div>
-
   <img id="onizleme" alt="Kapak önizlemesi">
 
   <button onclick="ekle()">📚 Kitap ekle</button>
@@ -363,18 +349,6 @@ dosya.addEventListener("change", function() {
   resimSec(this.files[0]);
 });
 
-document.getElementById("yapistir").addEventListener("paste", function(e) {
-  const items = e.clipboardData.items;
-
-  for (const item of items) {
-    if (item.type.startsWith("image/")) {
-      resimSec(item.getAsFile());
-      e.preventDefault();
-      return;
-    }
-  }
-});
-
 function ekle() {
   const ad = document.getElementById("kitap").value.trim();
   const yazar = document.getElementById("yazar").value.trim();
@@ -447,7 +421,6 @@ function okunduYap(index) {
   goster();
 }
 
-// YENİ: Kitap silme ve onaylama
 function kitapSil(index) {
   const kitap = kitaplar[index];
 
@@ -615,7 +588,6 @@ function kitapKart(index) {
 
   icerik.appendChild(detay);
 
-  // YENİ: Silme butonu
   const sil = document.createElement("button");
   sil.className = "sil-buton";
   sil.textContent = "🗑️ Kitabı Sil";
