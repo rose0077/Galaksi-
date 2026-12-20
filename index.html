@@ -397,9 +397,9 @@ async function kitapAra() {
     });
 
   } catch(e) {
-    durum.textContent =
-      "Arama sırasında sorun oluştu. İnternet bağlantını kontrol edip tekrar dene.";
-  } finally {
+  durum.textContent = "Teknik hata: " + e.message;
+  }
+  finally {
     buton.disabled = false;
   }
 }
