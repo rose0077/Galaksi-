@@ -339,7 +339,7 @@ async function kitapAra() {
     const cevap = await fetch(adres);
 
     if (!cevap.ok) {
-      throw new Error("Arama yapılamadı.");
+  throw new Error("HTTP " + cevap.status + " - " + cevap.statusText);
     }
 
     const veri = await cevap.json();
